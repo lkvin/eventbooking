@@ -7,7 +7,6 @@ export async function up(knex) {
         table.uuid('id').primary();
         table.string('name').notNullable();
         table.string('phone_number').unique().notNullable();
-        table.string('role').defaultTo('customer');
         table.timestamps(true,true);
     });
     await knex.schema.createTable('venue',(table)=>{
@@ -22,6 +21,7 @@ export async function up(knex) {
         table.foreign('venue_id').references('venue.id').onDelete("CASCADE");
         table.date('date').notNullable();
         table.time('start_time').notNullable();
+        table.string('status').defaultTo('upcoming');
         table.timestamps(true,true);
     });
     await knex.schema.createTable('events_zone',(table)=>{
@@ -31,10 +31,13 @@ export async function up(knex) {
         table.foreign('event_id').references('events.id').onDelete('CASCADE');
 
         table.string('zone').notNullable();
-        table.integer('price').notNullable();
+        table.decimal('price',10,2).notNullable();
         table.integer('total_quan').notNullable();
+        table.integer('remaining').notNullable()
+        table.unique(['id','event_id']);
         table.timestamps(true,true);
     });
+
     await knex.schema.createTable('orders',(table)=>{
         table.uuid('id').primary();
         table.uuid('user_id').notNullable();
@@ -48,12 +51,13 @@ export async function up(knex) {
         table.uuid('id').primary();
         table.uuid('order_id').notNullable();
         table.foreign('order_id').references('orders.id').onDelete('CASCADE');
+
         table.uuid('zone_id').notNullable();
-        table.foreign('zone_id').references('events_zone.id').onDelete("CASCADE");
         table.uuid('event_id').notNullable();
-        table.foreign('event_id').references('events.id').onDelete("CASCADE")
-        table.string('qr_code').notNullable();
+        table.foreign(['zone_id','event_id']).references(['id','event_id']).inTable('events_zone').onDelete("CASCADE");
+        table.decimal('price_at_purchase',10,2).defaultTo(0).notNullable()
         table.boolean('is_used').defaultTo(false).notNullable();
+        table.timestamps(true,true);
     })
 }
 
