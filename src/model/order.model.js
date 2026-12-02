@@ -95,7 +95,7 @@ export const updateOrderPayment = async (orderId, paymentStatus) => {
             .where({ id: orderId })
             .update({ payment_status: paymentStatus });
         return await db('orders')
-            .where({order_id: orderId})
+            .where({id: orderId})
             .first();
     } catch (error) {
         throw new Error(error.message);
@@ -107,6 +107,7 @@ export const cancelOrder = async (orderId) => {
         return await db.transaction(async (trx) => {
             const order = await trx('orders')
                 .where({ id: orderId })
+                .forUpdate()
                 .first();
             if (!order) {
                 throw new Error("Order not found");
@@ -141,6 +142,15 @@ export const cancelOrder = async (orderId) => {
             return await trx('orders').where({ id: orderId }).first();
         });
     } catch (error) {
-        throw new Error(error.message);
+        console.log(error);
+        throw new Error(error);
     }
 };
+export const getOrderById = async (orderId) =>{
+    try {
+        const order = await db('orders').where({id:orderId}).first();
+        return order;
+    } catch (error) {
+        throw new Error(error.message);
+    }
+}

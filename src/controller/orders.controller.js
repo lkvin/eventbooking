@@ -1,4 +1,4 @@
-import { createOrder, getOrderByUserId } from "../model/order.model.js";
+import { cancelOrder, createOrder, getOrderById, getOrderByUserId, getOrderDetail, updateOrderPayment } from "../model/order.model.js";
 import { errorResponse, successResponse } from "../utils/response.js"
 
 
@@ -16,7 +16,7 @@ export const createOrders = async (req,res) =>{
 
     } catch (error) {
         console.log(error);
-        return errorResponse(res,400);
+        return errorResponse(res,500,"Failed to create order");
     }
 }
 
@@ -30,5 +30,70 @@ export const getAllUserOrders = async (req,res) =>{
         return errorResponse(res,)
     }
 
+
+}
+
+export const getOrderItem = async (req,res) =>{
+    const {orderId} = req.params;
+    try {
+        if(!orderId){
+            return errorResponse(res,400,"Missing require field in the parameter : orderId");
+        }
+        const orderDetail = await getOrderDetail(orderId);
+        if(!orderDetail){
+            return errorResponse(res,404,"Order not found");
+        }
+
+        return successResponse(res,200,"Successfully retrieve order item",orderDetail);
+
+
+    } catch (error) {
+        return errorResponse(res,500)
+    }
+}
+
+export const updatePayment = async (req,res) =>{
+    const {orderId} = req.params;
+    const {paymentStatus} = req.body;
+    const allowStatus = ["pending","paid"]
+    try {
+        if(!orderId||!paymentStatus){
+            return errorResponse(res,400,"Missing require field");
+        }
+        if(!allowStatus.includes(paymentStatus)){
+            return errorResponse(res,400,"Invalid status")
+        } 
+        const order = await getOrderById(orderId);
+        if(!order){
+            return errorResponse(res,400,"Order not found");
+        }
+        if(order.payment_status == "paid"){
+            return errorResponse(res,400,"Order already paid");
+        }
+        if(order.payment_status == "cancelled"){
+            return errorResponse(res,400,"Cancelled orders cannot be paid");
+        }
+        const updated = await updateOrderPayment(orderId,paymentStatus);
+        return successResponse(res,200,"Payment updated",updated);
+    } catch (error) {
+        return errorResponse(res,500,"Cannot update payment",error)
+    }
+}
+
+export const cancelOrders = async(req,res) =>{
+    const {orderId} = req.params;
+    try {
+        const order = await getOrderById(orderId);
+        if(!order){
+            return errorResponse(res,404,"Order not found");
+        }
+        if(order.payment_status == "paid"){
+            return errorResponse(res,400,"Paid order cannot be cancelled");
+        }
+        const orderCancelled = await cancelOrder(orderId);
+        successResponse(res,200,"Order cancelled successfully",orderCancelled);
+    } catch (error) {
+        return errorResponse(res,500,"Unable to cancel order",error);
+    }
 
 }
