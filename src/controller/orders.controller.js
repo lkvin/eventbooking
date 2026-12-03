@@ -90,6 +90,9 @@ export const cancelOrders = async(req,res) =>{
         if(order.payment_status == "paid"){
             return errorResponse(res,400,"Paid order cannot be cancelled");
         }
+        if(order.payment_status == 'cancelled'){
+            return errorResponse(res,400,"Order already cancelled");
+        }
         const orderCancelled = await cancelOrder(orderId);
         successResponse(res,200,"Order cancelled successfully",orderCancelled);
     } catch (error) {
