@@ -13,7 +13,7 @@ export const reqOTP = async(req , res) =>{
 }
 
 export const verifyOTP = async (req,res) =>{
-    const {phoneNumber,otp,name,role} = req.body;
+    const {phoneNumber,otp,name} = req.body;
     try {
         const verify = serviceSMS.verify(phoneNumber,otp);
         if(!verify.valid){
@@ -27,8 +27,7 @@ export const verifyOTP = async (req,res) =>{
             const randomNumber = Math.floor(1000+ Math.random()*9000);
             const userPayload = {
                 name : name||`User_${randomNumber}`,
-                phoneNumber : phoneNumber,
-                role : role || "customer"
+                phoneNumber : phoneNumber
                 }
             const user = await createUser(userPayload);
             console.log("user created");
