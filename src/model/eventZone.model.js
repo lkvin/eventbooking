@@ -1,6 +1,5 @@
 import { db } from "../config/dbConnection.js";
 
-
 export const addEventZone = async (zonePayload) => {
     const { eventID, zone, price, totalQuan } = zonePayload;
     const id = crypto.randomUUID();
