@@ -1,6 +1,7 @@
 
 import "dotenv/config";
 import express from "express";
+import { evenRouter } from "./routes/event.route.js";
 
 import { testConnection } from "./config/dbConnection.js";
 
@@ -14,6 +15,7 @@ const PORT = process.env.SERVER_PORT || 3000;
 
 const app = express();
 app.use(express.json());
+app.use("/api/event",evenRouter);
 
 testConnection();
 
