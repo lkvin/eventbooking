@@ -38,7 +38,7 @@ export const verifyOTP = async (req,res) =>{
             isNewUser = true;
             // return res.status(200).json({success:true,data:user});
         }else{
-            currentUser = existedUser[0]
+            currentUser = existedUser
         }
         const jwtTokenGenerationPayload = {
             id : currentUser.id,

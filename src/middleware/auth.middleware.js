@@ -33,6 +33,7 @@ export const requireRole = (...allowedRole) =>{
         if (!allowedRole.includes(req.user.role)) {
             return errorResponse(res, 403, "Forbidden: Insufficient permissions");
         }
+        next()
     }
 
 }
