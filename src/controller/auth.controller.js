@@ -1,33 +1,54 @@
-import { createUser, findUserByPhoneNumber } from "../model/user.model.js";
+
+import {
+    createUser,
+    findUserByPhoneNumber
+} from "../model/user.model.js";
+
 import { serviceSMS } from "../service/mockSMS.js";
 import { generateToken } from "../utils/jwtTokenService.js";
 import { errorResponse, successResponse } from "../utils/response.js";
 
-export const reqOTP = async(req , res) =>{
-    const {phoneNumber} = req.body;
+import {
+    errorResponse,
+    successResponse
+} from "../utils/response.js";
+
+// REQUEST OTP
+export const reqOTP = async (req, res) => {
+    const { phoneNumber } = req.body;
+
     try {
-        const requestOTP = serviceSMS.sendOTP(phoneNumber);
-        return res.status(200).json(requestOTP);
+        const requestOTP = await serviceSMS.sendOTP(phoneNumber);
+
+        return successResponse(
+            res,
+            200,
+            "OTP sent successfully",
+            requestOTP
+        );
+
     } catch (error) {
-        return res.status(400).json({success: false, message : error.message});
+        return errorResponse(res, 400, error.message);
     }
-}
+};
+
+// VERIFY OTP
+export const verifyOTP = async (req, res) => {
+    const { phoneNumber, otp, name, role } = req.body;
 
 export const verifyOTP = async (req,res) =>{
     const {phoneNumber,otp,name,role} = req.body;
     try {
-        const verify = serviceSMS.verify(phoneNumber,otp);
-        if(!verify.valid){
-            // return res.status(400).json({success:false,message:"invalid OTP"});
-            return errorResponse(res,400,"Invalid OTP")
+        const verify = await serviceSMS.verify(phoneNumber, otp);
+
+        if (!verify.valid) {
+            return errorResponse(res, 400, "Invalid OTP");
         }
         const existedUser = await findUserByPhoneNumber(phoneNumber);
         let currentUser;
         let isNewUser = false;
         
         if(existedUser.length === 0){
-            console.log("no user");
-            
             const randomNumber = Math.floor(1000+ Math.random()*9000);
             const userPayload = {
                 name : name||`User_${randomNumber}`,
@@ -52,4 +73,4 @@ export const verifyOTP = async (req,res) =>{
         console.log("OTP verification error,",error.message);
         return errorResponse(res,500,error.message || "Internal server error");
     }
-}
+};

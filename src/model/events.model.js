@@ -12,7 +12,7 @@ export const createEvent = async (createEventPayload) =>{
     }
     try {
         await db('events').insert(eventData);
-        const event =  await db('events').select('*').where({uuid}).first();
+        const event =  await db('events').select('*').where({id: uuid}).first();
         return event;
     } catch (error) {
         throw new Error(error.message);
