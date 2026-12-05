@@ -1,21 +1,29 @@
+export const successResponse = (res,statusCode = 200, message ="Success",data = null) =>{
+    const respone = {
+        success : true,
+        message
+    }
+    if(data){
+        respone.data = data;
+    }
 
-const successResponse = (res, status, message, data = null) => {
-    return res.status(status).json({
-        response: {
-            success: true,
-            message,
-            data
-        }
-    });
-};
+    return res.status(statusCode).json(respone);
+}
+export const errorResponse = (res,statusCode = 500, message ="Internal server error",error = null) =>{
+    const respone = {
+        success : false,
+        message
+    }
+    if(error){
+        respone.error = error.message;
+    }
 
-const errorResponse = (res, status, message) => {
-    return res.status(status).json({
-        response: {
-            success: false,
-            message
-        }
-    });
-};
-
-export { successResponse, errorResponse };
+    return res.status(statusCode).json(respone);
+}
+export const unauthorizeRespond = (res,message = "Unauthorized to access") => {
+        const respone = {
+        success : false,
+        message
+    }
+    return res.status(401).json(respone);
+}

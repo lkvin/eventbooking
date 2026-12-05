@@ -27,9 +27,73 @@ export const createUser = async (userPayload) =>{
 export const findUserByPhoneNumber = async (phoneNumber) =>{
     const userPhoneNumber = {phone_number : phoneNumber};
     try {
-        const user = await db('users').where(userPhoneNumber);
+        const user = await db('users').where(userPhoneNumber).first();
         return user
     } catch (error) {
         throw new Error(error.message);
     }
 }
+
+export const changeUserName = async (changeNamePayload) =>{
+    const {userId,name} = changeNamePayload;
+    
+    const affectedRow = await db('users')
+            .where({id:userId})
+            .update({name : name});
+    if(affectedRow == 0){
+        throw new Error("User not found");
+    }
+    const updatedUser = await db("users")
+        .where({id:userId}).first();
+    return updatedUser;
+}
+export const changeUserPhoneNumber = async (changePhonePayload) => {
+    const { userId, phoneNumber } = changePhonePayload;
+
+    if (!userId || !phoneNumber) {
+        const err = new Error("userId and phoneNumber are required");
+        err.statusCode = 400;
+        throw err;
+    }
+
+    const affectedRow = await db("users")
+        .where({ id: userId })
+        .update({ phone_number: phoneNumber });
+
+    if (affectedRow === 0) {
+        const err = new Error("User not found");
+        err.statusCode = 404;
+        throw err;
+    }
+
+    return await db("users").where({ id: userId }).first();
+};
+
+export const changeUserRole = async (changeRolePayload) => {
+    const { userId, role } = changeRolePayload;
+    const allowedRoles = ["user", "admin", "staff"];
+
+    if (!userId || !role) {
+        const err = new Error("userId and role are required");
+        err.statusCode = 400;
+        throw err;
+    }
+
+    if (!allowedRoles.includes(role)) {
+        const err = new Error("Invalid role");
+        err.statusCode = 400;
+        throw err;
+    }
+
+    const affectedRow = await db("users")
+        .where({ id: userId })
+        .update({ role });
+
+    if (affectedRow === 0) {
+        const err = new Error("User not found");
+        err.statusCode = 404;
+        throw err;
+    }
+
+    return await db("users").where({ id: userId }).first();
+};
