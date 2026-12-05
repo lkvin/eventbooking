@@ -1,30 +1,18 @@
-
 import express from "express";
-
 import {
     createVenueController,
     getVenuesController,
-    getVenueByIDController,
+    getVenueByIdController,
     updateVenueController,
-    deleteVenueController
-} from "../controller/venue.controller.js";
+    deleteVenueController,
+} from "../controller/venue.controller.js"; // Adjust path to match your file
 
 const router = express.Router();
 
-// CREATE VENUE
 router.post("/", createVenueController);
-
-// GET ALL VENUES
 router.get("/", getVenuesController);
-
-// GET VENUE BY ID
-router.get("/:id", getVenueByIDController);
-
-// UPDATE VENUE
+router.get("/:id", getVenueByIdController);
 router.put("/:id", updateVenueController);
-
-// DELETE VENUE
 router.delete("/:id", deleteVenueController);
 
-// Named Export
-export const venueRouter = router;
+export default router;

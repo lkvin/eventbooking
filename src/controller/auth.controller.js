@@ -34,6 +34,8 @@ export const reqOTP = async (req, res) => {
 export const verifyOTP = async (req, res) => {
     const { phoneNumber, otp, name, role } = req.body;
 
+export const verifyOTP = async (req,res) =>{
+    const {phoneNumber,otp,name} = req.body;
     try {
         const verify = await serviceSMS.verify(phoneNumber, otp);
 
@@ -51,19 +53,13 @@ export const verifyOTP = async (req, res) => {
             );
 
             const userPayload = {
-                name: name || `User_${randomNumber}`,
-                phoneNumber: phoneNumber,
-                role: role || "customer"
-            };
-
-            const newUser = await createUser(userPayload);
-
-            return successResponse(
-                res,
-                201,
-                "New user created",
-                newUser
-            );
+                name : name||`User_${randomNumber}`,
+                phoneNumber : phoneNumber
+                }
+            const user = await createUser(userPayload);
+            console.log("user created");
+            // return res.status(200).json({success:true,data:user});
+            return successResponse(res,200,"New user created",user);
         }
 
         // Existing user login successfully
