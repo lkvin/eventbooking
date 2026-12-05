@@ -33,9 +33,6 @@ export const reqOTP = async (req, res) => {
 };
 
 // VERIFY OTP
-export const verifyOTP = async (req, res) => {
-    const { phoneNumber, otp, name, role } = req.body;
-
 export const verifyOTP = async (req,res) =>{
     const {phoneNumber,otp,name,role} = req.body;
     try {
