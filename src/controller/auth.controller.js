@@ -8,10 +8,7 @@ import { serviceSMS } from "../service/mockSMS.js";
 import { generateToken } from "../utils/jwtTokenService.js";
 import { errorResponse, successResponse } from "../utils/response.js";
 
-import {
-    errorResponse,
-    successResponse
-} from "../utils/response.js";
+
 
 // REQUEST OTP
 export const reqOTP = async (req, res) => {
