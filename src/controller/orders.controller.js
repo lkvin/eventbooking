@@ -1,11 +1,11 @@
 import { cancelOrder, createOrder, getOrderById, getOrderByUserId, getOrderDetail, updateOrderPayment } from "../model/order.model.js";
-import { errorResponse, successResponse } from "../utils/response.js"
+import { errorResponse, successResponse, unauthorizeRespond } from "../utils/response.js"
 
 
 
 export const createOrders = async (req,res) =>{
-    const {userId,paymentMethod,cartItem} = req.body;
-    
+    const {paymentMethod,cartItem} = req.body;
+    const {userId} =req.user;
     try {
         if (!userId || !paymentMethod || !cartItem){
             return errorResponse(res,400,"Missing require field userId, paymentMethod, cartItem");
@@ -21,7 +21,7 @@ export const createOrders = async (req,res) =>{
 }
 
 export const getAllUserOrders = async (req,res) =>{
-    const {userId} = req.body;
+    const {userId} = req.user;
 
     try {
         const userOrder = await getOrderByUserId(userId);
@@ -35,6 +35,7 @@ export const getAllUserOrders = async (req,res) =>{
 
 export const getOrderItem = async (req,res) =>{
     const {orderId} = req.params;
+    const {userId} = req.user;
     try {
         if(!orderId){
             return errorResponse(res,400,"Missing require field in the parameter : orderId");
@@ -43,11 +44,16 @@ export const getOrderItem = async (req,res) =>{
         if(!orderDetail){
             return errorResponse(res,404,"Order not found");
         }
+        if(userId != orderDetail.user_id){
+            return unauthorizeRespond(res,"Unauthorized : this order is belong to other user");
+        }
 
         return successResponse(res,200,"Successfully retrieve order item",orderDetail);
 
 
     } catch (error) {
+        console.log(error);
+        
         return errorResponse(res,500)
     }
 }
@@ -82,10 +88,14 @@ export const updatePayment = async (req,res) =>{
 
 export const cancelOrders = async(req,res) =>{
     const {orderId} = req.params;
+    const {userId} = req.user;
     try {
         const order = await getOrderById(orderId);
         if(!order){
             return errorResponse(res,404,"Order not found");
+        }
+        if(userId != order.user_id){
+            return unauthorizeRespond(res,"Unauthorized : this order is belong to other user")
         }
         if(order.payment_status == "paid"){
             return errorResponse(res,400,"Paid order cannot be cancelled");

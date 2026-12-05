@@ -11,15 +11,15 @@ Content-Type: application/json
 
 {
     "phoneNumber":"098765432",
-    "otp":"110185"
+    "otp":"446279"
 }
 
 ###
 POST http://localhost:3000/api/order/createorder
 Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjJhOTQ1MGY0LTEyNWUtNDg3Yi04YmM5LTdkNDkzN2E4NzRlOSIsInJvbGUiOiJjdXN0b21lciIsImlhdCI6MTc5NjQ1NDcyMywiZXhwIjoxNzk5MDQ2NzIzfQ.ruRQss50JimipAZLD2iasLfL5sJGYYrNTEXDMJugF7s
 
 {
-    "userId":"11111111-1111-4111-8111-111111111101",
     "paymentMethod" : "card",
     "cartItem":[
         {
@@ -33,19 +33,22 @@ Content-Type: application/json
 }
 
 ###
-POST http://localhost:3000/api/order/
-Content-Type: application/json
+GET http://localhost:3000/api/order/
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjJhOTQ1MGY0LTEyNWUtNDg3Yi04YmM5LTdkNDkzN2E4NzRlOSIsInJvbGUiOiJjdXN0b21lciIsImlhdCI6MTc5NjQ1NDcyMywiZXhwIjoxNzk5MDQ2NzIzfQ.ruRQss50JimipAZLD2iasLfL5sJGYYrNTEXDMJugF7s
 
-{
-    "userId" : "11111111-1111-4111-8111-111111111101"
-}
+
 ###
-GET  http://localhost:3000/api/order/90494835-3a30-4eb4-87e1-793532d74380
+GET  http://localhost:3000/api/order/9a8f3024-2d09-46eb-ad45-9f79f53674dc
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjJhOTQ1MGY0LTEyNWUtNDg3Yi04YmM5LTdkNDkzN2E4NzRlOSIsInJvbGUiOiJjdXN0b21lciIsImlhdCI6MTc5NjQ1NDcyMywiZXhwIjoxNzk5MDQ2NzIzfQ.ruRQss50JimipAZLD2iasLfL5sJGYYrNTEXDMJugF7s
+
 ###
-PUT  http://localhost:3000/api/order/1d732428-525a-4e9d-ae4a-00c10c7c2ad6/cancel
+PUT  http://localhost:3000/api/order/55555555-5555-4555-8555-555555555501/cancel
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjJhOTQ1MGY0LTEyNWUtNDg3Yi04YmM5LTdkNDkzN2E4NzRlOSIsInJvbGUiOiJjdXN0b21lciIsImlhdCI6MTc5NjQ1NDcyMywiZXhwIjoxNzk5MDQ2NzIzfQ.ruRQss50JimipAZLD2iasLfL5sJGYYrNTEXDMJugF7s
+
 ### 
 PUT  http://localhost:3000/api/order/90494835-3a30-4eb4-87e1-793532d74380/payment
 Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjJhOTQ1MGY0LTEyNWUtNDg3Yi04YmM5LTdkNDkzN2E4NzRlOSIsInJvbGUiOiJjdXN0b21lciIsImlhdCI6MTc5NjQ1NDcyMywiZXhwIjoxNzk5MDQ2NzIzfQ.ruRQss50JimipAZLD2iasLfL5sJGYYrNTEXDMJugF7s
 
 {
     "paymentStatus" : "paid"
