@@ -6,7 +6,9 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "nodemon src/index.js",
-    "update-database": "npx knex migrate:latest"
+    "update-database": "npx knex migrate:latest",
+    "seed" : "npx knex seed:run",
+    "reset-db" : "npx knex migrate:rollback --all && npx knex migrate:latest && npx knex seed:run"
   },
   "repository": {
     "type": "git",
