@@ -16,19 +16,19 @@ export async function seed(knex) {
     {
       id: '11111111-1111-4111-8111-111111111101',
       name: 'Dara Sok',
-      phone_number: '+85510203040',
+      phone_number: '010203040',
       role: "admin"
     },
     {
       id: '11111111-1111-4111-8111-111111111102',
       name: 'Srey Leak',
-      phone_number: '+85510203041',
+      phone_number: '010203041',
       role: "customer"
     },
     {
       id: '11111111-1111-4111-8111-111111111103',
       name: 'Vannak Chan',
-      phone_number: '+85510203042',
+      phone_number: '010203042',
     },
   ]);
 
