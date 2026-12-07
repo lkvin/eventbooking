@@ -10,7 +10,7 @@ import { eventZoneRouter } from "./routes/eventZone.route.js";
 import { orderRoute } from "./routes/order.route.js";
 import venueRouter from "./routes/venue.route.js";
 import { generateToken, verifyJWTToken } from "./utils/jwtTokenService.js";
-
+import userRoute from "./routes/user.route.js";
 const PORT = process.env.SERVER_PORT || 3000;
 
 // const token = generateToken({id:"123-12",role:"user"});
@@ -31,7 +31,7 @@ app.use("/api/venues", venueRouter);
 app.use("/api/events-zone", eventZoneRouter);
 app.use('/api/auth',authRouter);
 app.use('/api/order',orderRoute);
-
+app.use('/api/user',userRoute);
 
 app.listen(PORT,()=>{
     console.log("Server if Running on PORT",PORT); 
