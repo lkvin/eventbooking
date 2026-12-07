@@ -9,11 +9,12 @@ import {
     updateEventZoneController,
     deleteEventZoneController
 } from "../controller/eventsZone.controller.js";
+import { verifyToken, requireRole } from "../middleware/auth.middleware.js";
 
 export const eventZoneRouter = express.Router();
 
 // CREATE
-eventZoneRouter.post("/", createEventZoneController);
+eventZoneRouter.post("/", verifyToken,requireRole("admin","crew"),createEventZoneController);
 
 // GET ALL + PAGINATION
 eventZoneRouter.get("/", getEventZonesController);
@@ -25,7 +26,7 @@ eventZoneRouter.get("/event/:eventId", getZonesByEventIdController);
 eventZoneRouter.get("/:id", getEventZoneByIdController);
 
 // UPDATE
-eventZoneRouter.put("/:id", updateEventZoneController);
+eventZoneRouter.put("/:id", verifyToken,requireRole("admin","crew"),updateEventZoneController);
 
 // DELETE
-eventZoneRouter.delete("/:id", deleteEventZoneController);
+eventZoneRouter.delete("/:id",verifyToken,requireRole("admin","crew"), deleteEventZoneController);

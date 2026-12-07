@@ -1,0 +1,168 @@
+@baseUrl = http://localhost:3000
+@authPath = /api/auth
+@userPath = /api/user
+
+# Seeded phone numbers
+@adminPhone = 010203040
+@customerPhone = 010203041
+
+# Replace with the 6-digit OTPs returned or logged after sending OTP
+@adminOtp = 868788
+@customerOtp = 630248
+
+# Paste the JWT tokens returned by /api/auth/otp/verify here
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTEwMSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTc5NjY1MTM0MiwiZXhwIjoxNzk5MjQzMzQyfQ.DorTQYIAd2hqTkGpNm1cSw9OWon3XNxm8zRhEKjhvk0
+@customerToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTEwMiIsInJvbGUiOiJjdXN0b21lciIsImlhdCI6MTc5NjY1MTM4NywiZXhwIjoxNzk5MjQzMzg3fQ.-4LECvzXB-IEXQ4ZpyV5aE3FhfNPib9Ic6ldBT4PQ9U
+
+# Seeded User UUIDs
+@adminUserId = 11111111-1111-4111-8111-111111111101
+@customerUser1 = 11111111-1111-4111-8111-111111111102
+@customerUser2 = 11111111-1111-4111-8111-111111111103
+@missingUserId = 11111111-1111-4111-8111-999999999999
+
+# ==========================================
+# 1. LOGIN FLOW A - ADMIN (+85510203040)
+# ==========================================
+
+### Send OTP - Admin
+POST {{baseUrl}}{{authPath}}/otp/send
+Content-Type: application/json
+
+{
+  "phoneNumber": "{{adminPhone}}"
+}
+
+### Verify OTP - Admin
+POST {{baseUrl}}{{authPath}}/otp/verify
+Content-Type: application/json
+
+{
+  "phoneNumber": "{{adminPhone}}",
+  "otp": "{{adminOtp}}"
+}
+
+# ==========================================
+# 2. LOGIN FLOW B - CUSTOMER (+85510203041)
+# ==========================================
+
+### Send OTP - Customer
+POST {{baseUrl}}{{authPath}}/otp/send
+Content-Type: application/json
+
+{
+  "phoneNumber": "{{customerPhone}}"
+}
+
+### Verify OTP - Customer
+POST {{baseUrl}}{{authPath}}/otp/verify
+Content-Type: application/json
+
+{
+  "phoneNumber": "{{customerPhone}}",
+  "otp": "{{customerOtp}}"
+}
+
+# ==========================================
+# 3. USER ENDPOINTS (/api/user)
+# ==========================================
+
+### Update Own Name - Customer (200 OK)
+PUT {{baseUrl}}{{userPath}}/name
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "name": "Srey Leak Updated"
+}
+
+### Update Own Name - Missing Token (401 Unauthorized)
+PUT {{baseUrl}}{{userPath}}/name
+Content-Type: application/json
+
+{
+  "name": "No Token Name"
+}
+
+### Update Own Name - Empty Body (400 / 422)
+PUT {{baseUrl}}{{userPath}}/name
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{}
+
+### Update Own Phone Number - Customer (200 OK)
+PUT {{baseUrl}}{{userPath}}/phone-number
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "phoneNumber": "+85510999888"
+}
+
+### Update Own Phone Number - Missing Token (401 Unauthorized)
+PUT {{baseUrl}}{{userPath}}/phone-number
+Content-Type: application/json
+
+{
+  "phoneNumber": "+85510999888"
+}
+
+### Update Own Phone Number - Empty Body (400 / 422)
+PUT {{baseUrl}}{{userPath}}/phone-number
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{}
+
+### Update User Role - Admin Promotes Customer (200 OK)
+PUT {{baseUrl}}{{userPath}}/{{customerUser2}}/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "role": "admin"
+}
+
+### Update User Role - Admin Demotes Back to Customer (200 OK)
+PUT {{baseUrl}}{{userPath}}/{{customerUser2}}/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "role": "customer"
+}
+
+### Update User Role - Non-Admin Forbidden (403 Forbidden)
+PUT {{baseUrl}}{{userPath}}/{{customerUser2}}/role
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "role": "admin"
+}
+
+### Update User Role - Missing Token (401 Unauthorized)
+PUT {{baseUrl}}{{userPath}}/{{customerUser2}}/role
+Content-Type: application/json
+
+{
+  "role": "admin"
+}
+
+### Update User Role - Target User Not Found (404 Not Found)
+PUT {{baseUrl}}{{userPath}}/{{missingUserId}}/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "role": "admin"
+}
+
+### Update User Role - Invalid Role (400 / 422)
+PUT {{baseUrl}}{{userPath}}/{{customerUser2}}/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "role": "superuser"
+}

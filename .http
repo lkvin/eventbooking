@@ -3,21 +3,21 @@ POST http://localhost:3000/api/auth/otp/send
 Content-Type: application/json
 
 {
-    "phoneNumber":"098765432"
+    "phoneNumber":"098765321"
 }
 ###
 POST http://localhost:3000/api/auth/otp/verify
 Content-Type: application/json
 
 {
-    "phoneNumber":"098765432",
-    "otp":"446279"
+    "phoneNumber":"098765321",
+    "otp":"825494"
 }
 
 ###
 POST http://localhost:3000/api/order/createorder
 Content-Type: application/json
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjJhOTQ1MGY0LTEyNWUtNDg3Yi04YmM5LTdkNDkzN2E4NzRlOSIsInJvbGUiOiJjdXN0b21lciIsImlhdCI6MTc5NjQ1NDcyMywiZXhwIjoxNzk5MDQ2NzIzfQ.ruRQss50JimipAZLD2iasLfL5sJGYYrNTEXDMJugF7s
+Authorization: Bearer TOKEN....
 
 {
     "paymentMethod" : "card",
@@ -54,3 +54,6 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjJhOTQ1MGY0L
     "paymentStatus" : "paid"
 }
 
+
+### Event api tesing
+GET  http://localhost:3000/api/events

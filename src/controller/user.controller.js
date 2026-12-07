@@ -8,7 +8,7 @@ import { successResponse, errorResponse } from "../utils/response.js";
 
 export const updateUserName = async (req, res) => {
     try {
-        const { userId } = req.params;
+        const { userId } = req.user;
         const { name } = req.body;
 
         const updatedUser = await changeUserName({ userId, name });
@@ -21,7 +21,7 @@ export const updateUserName = async (req, res) => {
 
 export const updateUserPhoneNumber = async (req, res) => {
     try {
-        const { userId } = req.params;
+        const { userId } = req.user;
         const { phoneNumber } = req.body;
 
         const updatedUser = await changeUserPhoneNumber({ userId, phoneNumber });
