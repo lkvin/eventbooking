@@ -1,0 +1,94 @@
+@baseUrl = http://localhost:3000
+@eventsPath = /api/events
+@eventId = 33333333-3333-4333-8333-333333333301
+@secondEventId = 33333333-3333-4333-8333-333333333302
+@missingEventId = 33333333-3333-4333-8333-999999999999
+@venueId = 22222222-2222-4222-8222-222222222201
+@secondVenueId = 22222222-2222-4222-8222-222222222202
+
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTEwMSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTc5NjQ4NTcxMSwiZXhwIjoxNzk5MDc3NzExfQ.uxbYuuwR6_6BQ8mnEUMQbX-opZnOHb6nX3VlbfVJ_tg
+
+@userToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImUwMTdkOTNjLTI0ZjItNDBlNC1iNzhhLTE2ZTNjZDBlM2FmMCIsInJvbGUiOiJjdXN0b21lciIsImlhdCI6MTc5NjQ4NTk2NywiZXhwIjoxNzk5MDc3OTY3fQ.1IX2J2hXf8hnO10mpHN_ygh2RfzTh8HKJAjkLudak90
+### 1. Create Event at Koh Pich Theatre (201 Created)
+POST {{baseUrl}}{{eventsPath}}
+Content-Type: application/json
+
+{
+  "name": "Phnom Penh Tech Summit 2026",
+  "venueID": "{{venueId}}",
+  "date": "2026-12-20",
+  "startTime": "09:00:00"
+}
+
+### 2. Create Event at Chroy Changvar Convention Center (201 Created)
+POST {{baseUrl}}{{eventsPath}}
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "name": "Cambodia Digital Expo",
+  "venueID": "{{secondVenueId}}",
+  "date": "2026-12-28",
+  "startTime": "13:30:00"
+}
+
+### 3. Create Event - Missing Required Fields (400 Bad Request)
+POST {{baseUrl}}{{eventsPath}}
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "name": "Incomplete Event"
+}
+
+### 4. Get All Events - Default Pagination (200 OK)
+GET {{baseUrl}}{{eventsPath}}
+Accept: application/json
+
+### 5. Get All Events - Custom Page & Limit (200 OK)
+GET {{baseUrl}}{{eventsPath}}?page=1&limit=2
+Accept: application/json
+
+### 6. Get Seeded Event #1 by ID (200 OK)
+GET {{baseUrl}}{{eventsPath}}/{{eventId}}
+Accept: application/json
+
+### 7. Get Seeded Event #2 by ID (200 OK)
+GET {{baseUrl}}{{eventsPath}}/{{secondEventId}}
+Accept: application/json
+
+### 8. Get Event by ID - Not Found (404 Not Found)
+GET {{baseUrl}}{{eventsPath}}/{{missingEventId}}
+Accept: application/json
+
+### 9. Update Event - Change Name, Venue & Start Time (200 OK)
+PUT {{baseUrl}}{{eventsPath}}/{{eventId}}
+Content-Type: application/json
+
+{
+  "name": "Phnom Penh Tech Summit 2026 (Updated)",
+  "venueID": "{{secondVenueId}}",
+  "startTime": "10:00:00"
+}
+
+### 10. Update Event - Empty Body (400 Bad Request)
+PUT {{baseUrl}}{{eventsPath}}/{{eventId}}
+Content-Type: application/json
+
+{}
+
+### 11. Update Event - Not Found (404 Not Found)
+PUT {{baseUrl}}{{eventsPath}}/{{missingEventId}}
+Content-Type: application/json
+
+{
+  "name": "Ghost Event"
+}
+
+### 12. Delete Event (200 OK)
+DELETE {{baseUrl}}{{eventsPath}}/{{secondEventId}}
+Accept: application/json
+
+### 13. Delete Event - Not Found (404 Not Found)
+DELETE {{baseUrl}}{{eventsPath}}/{{missingEventId}}
+Accept: application/json

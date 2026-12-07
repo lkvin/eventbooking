@@ -1,31 +1,31 @@
 import { db } from "../config/dbConnection.js";
 
-export const createUser = async (userPayload) =>{
-    const {name,phoneNumber,role} = userPayload;
-    if(!name||!phoneNumber||!role){
+export const createUser = async (userPayload) => {
+    const { name, phoneNumber, role } = userPayload;
+    if (!name || !phoneNumber || !role) {
         throw new Error("All field required");
     }
     const uuid = crypto.randomUUID();
     const userData = {
-        id : uuid,
-        name : name,
-        phone_number : phoneNumber,
+        id: uuid,
+        name: name,
+        phone_number: phoneNumber,
     }
-    if (role){
+    if (role) {
         userData.role = role;
     }
     try {
         await db('users').insert(userData);
 
-        const user = await db('users').select("*").where({id:uuid}).first();
+        const user = await db('users').select("*").where({ id: uuid }).first();
         return user;
     } catch (error) {
         throw new Error(error.message);
     }
 }
 
-export const findUserByPhoneNumber = async (phoneNumber) =>{
-    const userPhoneNumber = {phone_number : phoneNumber};
+export const findUserByPhoneNumber = async (phoneNumber) => {
+    const userPhoneNumber = { phone_number: phoneNumber };
     try {
         const user = await db('users').where(userPhoneNumber).first();
         return user
@@ -34,17 +34,22 @@ export const findUserByPhoneNumber = async (phoneNumber) =>{
     }
 }
 
-export const changeUserName = async (changeNamePayload) =>{
-    const {userId,name} = changeNamePayload;
-    
+export const changeUserName = async (changeNamePayload) => {
+    const { userId, name } = changeNamePayload;
+    if (!name) {
+        const err = new Error("name is required");
+        err.statusCode = 400;
+        throw err;
+    }
+
     const affectedRow = await db('users')
-            .where({id:userId})
-            .update({name : name});
-    if(affectedRow == 0){
+        .where({ id: userId })
+        .update({ name: name });
+    if (affectedRow == 0) {
         throw new Error("User not found");
     }
     const updatedUser = await db("users")
-        .where({id:userId}).first();
+        .where({ id: userId }).first();
     return updatedUser;
 }
 export const changeUserPhoneNumber = async (changePhonePayload) => {
@@ -71,7 +76,7 @@ export const changeUserPhoneNumber = async (changePhonePayload) => {
 
 export const changeUserRole = async (changeRolePayload) => {
     const { userId, role } = changeRolePayload;
-    const allowedRoles = ["user", "admin", "staff"];
+    const allowedRoles = ["customer", "admin", "staff"];
 
     if (!userId || !role) {
         const err = new Error("userId and role are required");

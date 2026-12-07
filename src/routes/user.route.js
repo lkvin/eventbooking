@@ -4,11 +4,12 @@ import {
     updateUserPhoneNumber,
     updateUserRole,
 } from "../controller/user.controller.js";
+import { requireRole, verifyToken } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
-router.put("/:userId/name", updateUserName);
-router.put("/:userId/phone-number", updateUserPhoneNumber);
-router.put("/:userId/role", updateUserRole);
+router.put("/name",verifyToken, updateUserName);
+router.put("/phone-number",verifyToken, updateUserPhoneNumber);
+router.put("/:userId/role",verifyToken,requireRole("admin"), updateUserRole);
 
 export default router;
