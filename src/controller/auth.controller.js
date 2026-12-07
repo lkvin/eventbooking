@@ -8,10 +8,7 @@ import { serviceSMS } from "../service/mockSMS.js";
 import { generateToken } from "../utils/jwtTokenService.js";
 import { errorResponse, successResponse } from "../utils/response.js";
 
-import {
-    errorResponse,
-    successResponse
-} from "../utils/response.js";
+
 
 // REQUEST OTP
 export const reqOTP = async (req, res) => {
@@ -36,7 +33,7 @@ export const reqOTP = async (req, res) => {
 export const verifyOTP = async (req,res) =>{
     const {phoneNumber,otp,name,role} = req.body;
     try {
-        const verify = await serviceSMS.verify(phoneNumber, otp);
+        const verify = serviceSMS.verify(phoneNumber, otp);
 
         if (!verify.valid) {
             return errorResponse(res, 400, "Invalid OTP");
@@ -45,7 +42,7 @@ export const verifyOTP = async (req,res) =>{
         let currentUser;
         let isNewUser = false;
         
-        if(existedUser.length === 0){
+        if(!existedUser){
             const randomNumber = Math.floor(1000+ Math.random()*9000);
             const userPayload = {
                 name : name||`User_${randomNumber}`,
