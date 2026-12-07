@@ -1,11 +1,12 @@
 # 🎟️ Event Booking System API
 
-A backend REST API for booking event tickets, built with **Node.js**, **Express**, **Knex.js** and **MySQL**. It follows an MVC-style structure and uses a local, mocked SMS agent for phone-number OTP authentication, so you can develop without a real SMS provider.
+A backend REST API for booking event tickets, built with **Node.js**, **Express**, **Knex.js** and **MySQL**. It follows an MVC-style structure, signs users in with a phone-number OTP (delivered by a local mock SMS agent), issues **JWTs**, and protects routes with **role-based access control** (customer, crew, admin).
 
 ![Node.js](https://img.shields.io/badge/Node.js-ESM-339933?logo=node.js&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
 ![Knex](https://img.shields.io/badge/Knex.js-3-D26B38)
 ![MySQL](https://img.shields.io/badge/MySQL-mysql2-4479A1?logo=mysql&logoColor=white)
+![JWT](https://img.shields.io/badge/Auth-JWT-000000?logo=jsonwebtokens&logoColor=white)
 ![License](https://img.shields.io/badge/license-ISC-blue)
 
 ## Table of Contents
@@ -15,6 +16,7 @@ A backend REST API for booking event tickets, built with **Node.js**, **Express*
 - [Project Structure](#project-structure)
 - [Getting Started](#getting-started)
 - [Environment Variables](#environment-variables)
+- [Authentication and Roles](#authentication-and-roles)
 - [API Reference](#api-reference)
 - [Database Schema](#database-schema)
 - [Scripts](#scripts)
@@ -25,25 +27,28 @@ A backend REST API for booking event tickets, built with **Node.js**, **Express*
 ## Features
 
 - 📱 Passwordless sign-in with a phone number and a 6-digit OTP (single use, 5-minute lifetime)
+- 🔑 JWT sessions that carry the user id and role, verified by auth middleware
+- 🛡️ Role-based access control: `customer`, `crew` and `admin`
 - 🧪 Local mock SMS agent: OTP codes are printed to the server console, so no SMS provider is needed in development
+- 🏟️ REST endpoints for venues, events and ticket zones, with pagination
 - 🛒 Order creation inside a database transaction: stock is locked per ticket zone, checked, decremented, and the order and its tickets are written together or not at all
 - ↩️ Order cancellation that restocks the tickets (pending orders only)
+- 🙋 Customers can only view and cancel their own orders; payment status updates are admin-only
 - 💰 Price snapshot per ticket (`price_at_purchase`), so later price changes never affect past orders
-- 🧱 Data-access layer (models) for users, venues, events, ticket zones and orders, with pagination
 - 🌱 Seed data for local development (users, venues, events, zones and sample orders)
 - 🗄️ Versioned database migrations with Knex, UUID primary keys on every table
 
 ## Tech Stack
 
-| Layer         | Technology                                    |
-| ------------- | --------------------------------------------- |
-| Runtime       | Node.js (ES modules)                          |
-| Web framework | Express 5                                     |
-| Query builder | Knex.js 3                                     |
-| Database      | MySQL (via `mysql2`)                          |
-| Auth          | Phone OTP (mock SMS), `jsonwebtoken` included |
-| Config        | `dotenv`                                      |
-| Dev tooling   | `nodemon`                                     |
+| Layer         | Technology                                  |
+| ------------- | ------------------------------------------- |
+| Runtime       | Node.js (ES modules)                        |
+| Web framework | Express 5                                   |
+| Query builder | Knex.js 3                                   |
+| Database      | MySQL (via `mysql2`)                        |
+| Auth          | Phone OTP (mock SMS) + `jsonwebtoken` (JWT) |
+| Config        | `dotenv`                                    |
+| Dev tooling   | `nodemon`                                   |
 
 ## Project Structure
 
@@ -54,12 +59,12 @@ eventbooking/
 │   └── seeds/               # Sample data for local development
 ├── src/
 │   ├── config/              # Database connection
-│   ├── controller/          # Request handlers (auth, orders)
-│   ├── middleware/          # Express middleware
+│   ├── controller/          # Request handlers (auth, events, event zones, orders, venues)
+│   ├── middleware/          # auth.middleware.js: verifyToken, requireRole
 │   ├── model/               # Data access (users, venues, events, zones, orders)
-│   ├── routes/              # Route definitions (auth, orders)
+│   ├── routes/              # Route definitions (auth, events, event zones, orders, venues)
 │   ├── service/             # Services (mock SMS / OTP)
-│   ├── utils/               # Shared helpers (response formatting)
+│   ├── utils/               # Shared helpers (JWT service, response formatting)
 │   └── index.js             # App entry point
 ├── .env.example             # Environment variable template
 ├── .http                    # Ready-to-run sample requests
@@ -71,7 +76,7 @@ eventbooking/
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) 18 or newer
+- [Node.js](https://nodejs.org/) 20 or newer
 - [MySQL](https://www.mysql.com/) (or a compatible server such as MariaDB), running locally or remotely
 - npm (bundled with Node.js)
 
@@ -102,23 +107,20 @@ eventbooking/
    cp .env.example .env
    ```
 
-   Then fill in `.env` with your own values (see [Environment Variables](#environment-variables)).
+   Then open `.env`, make sure the variables are not commented out, and fill in your own values (see [Environment Variables](#environment-variables)).
 
-5. **Run the migrations**
+5. **Run the migrations and (optionally) load sample data**
 
    ```bash
    npm run update-database
-   ```
-
-6. **(Optional) Load sample data**
-
-   ```bash
-   npx knex seed:run
+   npm run seed
    ```
 
    > ⚠️ The seed script clears every table before inserting, so only run it against a development database.
 
-7. **Start the dev server**
+   To rebuild the database from scratch in one step, use `npm run reset-db`.
+
+6. **Start the dev server**
 
    ```bash
    npm run dev
@@ -130,92 +132,136 @@ eventbooking/
 
 Copy `.env.example` to `.env` and set:
 
-| Variable            | Description                                           | Example              |
-| ------------------- | ----------------------------------------------------- | -------------------- |
-| `DATABASE_HOST`     | MySQL host (falls back to `127.0.0.1` when unset)     | `127.0.0.1`          |
-| `DATABASE_PORT`     | MySQL port                                            | `3306`               |
-| `DATABASE_USER`     | MySQL user                                            | `root`               |
-| `DATABASE_PASSWORD` | MySQL password                                        | `your-password`      |
-| `DATABASE_NAME`     | Database name                                         | `eventbooking`       |
-| `SERVER_PORT`       | Port the API listens on                               | `3000`               |
-| `JWT_SECRET`        | Secret used to sign JSON Web Tokens                   | a long random string |
+| Variable            | Description                                       | Example              |
+| ------------------- | ------------------------------------------------- | -------------------- |
+| `DATABASE_HOST`     | MySQL host (falls back to `127.0.0.1` when unset) | `127.0.0.1`          |
+| `DATABASE_PORT`     | MySQL port                                        | `3306`               |
+| `DATABASE_USER`     | MySQL user                                        | `root`               |
+| `DATABASE_PASSWORD` | MySQL password                                    | `your-password`      |
+| `DATABASE_NAME`     | Database name                                     | `eventbooking`       |
+| `SERVER_PORT`       | Port the API listens on (default `3000`)          | `3000`               |
+| `JWT_SECRET`        | Secret used to sign and verify JSON Web Tokens    | a long random string |
 
 > **Note:** never commit your `.env` file. If you think a variable is missing from the template, please open a separate pull request that updates `.env.example`.
+
+## Authentication and Roles
+
+1. Request an OTP with `POST /api/auth/otp/send` (the code appears in the server console).
+2. Verify it with `POST /api/auth/otp/verify`. The response contains a JWT `token`.
+3. Send the token on protected requests:
+
+   ```
+   Authorization: Bearer <token>
+   ```
+
+The token payload holds the user `id` and `role`. Missing or invalid tokens return `401`; a valid token without the required role returns `403`.
+
+| Role       | Purpose                                                                     |
+| ---------- | --------------------------------------------------------------------------- |
+| `customer` | Default for every new signup. Browses events, places and cancels own orders |
+| `crew`     | Event staff. Can manage venues and events                                   |
+| `admin`    | Full access, including updating order payment status                        |
+
+New users always start as `customer`. Admins and crew are assigned by an administrator or through the seed data, never through public signup.
+
+**Seed accounts** (after `npm run seed`):
+
+| Name      | Phone number   | Role       |
+| --------- | -------------- | ---------- |
+| Dara Sok  | `010203040` | `admin`    |
+| Srey Leak | `010203041` | `customer` |
+
+> Because the role is stored in the token, a role change takes effect the next time the user signs in.
 
 ## API Reference
 
 Base URL: `http://localhost:<SERVER_PORT>/api`
 
+The Access column shows what a route needs: **Public** needs no token, **Token** needs any valid token, and role names need a token with one of those roles.
+
 ### Authentication
 
-Sign-in is a two-step flow: request an OTP, then verify it.
+| Method | Endpoint           | Access | Description                        |
+| ------ | ------------------ | ------ | ---------------------------------- |
+| POST   | `/auth/otp/send`   | Public | Generate an OTP for a phone number |
+| POST   | `/auth/otp/verify` | Public | Verify the OTP and receive a JWT   |
 
-#### `POST /api/auth/otp/send`
-
-Generates an OTP for the phone number. In development the code is printed to the **server console** instead of being sent by SMS.
-
-**Request body**
-
-```json
-{
-  "phoneNumber": "098765432"
-}
-```
-
-**Response** `200 OK`
+**`POST /api/auth/otp/send`**
 
 ```json
-{
-  "success": true,
-  "message": "OTP has been sent"
-}
+{ "phoneNumber": "010203041" }
 ```
 
-Returns `400` with `{ "success": false, "message": "Phone number is required" }` if `phoneNumber` is missing.
+Returns `400` if `phoneNumber` is missing. In development the code is printed to the server console.
 
-#### `POST /api/auth/otp/verify`
-
-Verifies the OTP and signs the user in. Codes expire after 5 minutes and can only be used once.
-
-**Request body**
+**`POST /api/auth/otp/verify`**
 
 | Field         | Type   | Required | Description                                          |
 | ------------- | ------ | -------- | ---------------------------------------------------- |
 | `phoneNumber` | string | yes      | The phone number the OTP was sent to                 |
-| `otp`         | string | yes      | The 6-digit code from the server console            |
+| `otp`         | string | yes      | The 6-digit code from the server console             |
 | `name`        | string | no       | Display name for a new user (random name if omitted) |
-| `role`        | string | no       | Role for a new user (defaults to `customer`)         |
 
-```json
-{
-  "phoneNumber": "098765432",
-  "otp": "900294"
-}
-```
+Codes expire after 5 minutes and can only be used once. The response returns the JWT as `token`.
 
-Returns `400` with `"Invalid OTP"` if the code is wrong or expired.
+### Venues
+
+| Method | Endpoint     | Access      | Description                        |
+| ------ | ------------ | ----------- | ---------------------------------- |
+| GET    | `/venues`     | Public      | List venues (`?page=1&limit=10`)   |
+| GET    | `/venues/:id` | Public      | Get one venue                      |
+| POST   | `/venues`     | admin, crew | Create a venue (`name`, `address`) |
+| PUT    | `/venues/:id` | admin, crew | Update a venue                     |
+| DELETE | `/venues/:id` | admin, crew | Delete a venue                     |
+
+### Events
+
+| Method | Endpoint      | Access  | Description                      |
+| ------ | ------------- | ------- | -------------------------------- |
+| GET    | `/events`     | Public  | List events (`?page=1&limit=10`) |
+| GET    | `/events/:id` | Public  | Get one event                    |
+| POST   | `/events`     | admin, crew | Create an event              |
+| PUT    | `/events/:id` | admin, crew | Update an event              |
+| DELETE | `/events/:id` | admin, crew | Delete an event              |
+
+Create and update accept `name`, `venueID`, `date` and `startTime`.
+
+### Ticket zones
+
+| Method | Endpoint                      | Access  | Description                 |
+| ------ | ----------------------------- | ------- | --------------------------- |
+| GET    | `/events-zone`                | Public  | List all zones (paginated)  |
+| GET    | `/events-zone/event/:eventId` | Public  | List the zones of one event |
+| GET    | `/events-zone/:id`            | Public  | Get one zone                |
+| POST   | `/events-zone`                | Public* | Create a zone               |
+| PUT    | `/events-zone/:id`            | Public* | Update a zone               |
+| DELETE | `/events-zone/:id`            | Public* | Delete a zone               |
+
+Create accepts `eventID`, `zone`, `price` and `totalQuan`; a new zone starts with `remaining` equal to `totalQuan`.
+
+> \* Ticket zone write routes are not restricted by role yet. Limiting them to `admin` and `crew` is on the roadmap.
 
 ### Orders
 
-The order logic lives in `src/model/order.model.js` and `src/controller/orders.controller.js`, and the routes are defined in `src/routes/order.route.js`.
+All order endpoints require a token. The user is taken from the token, never from the request body.
 
-> 🚧 **Work in progress:** the order router is not mounted in `src/index.js` yet, so these endpoints are not reachable until `app.use(...)` is added for `orderRoute`. The paths below are relative to wherever you mount it.
+| Method | Endpoint                  | Access | Description                                          |
+| ------ | ------------------------- | ------ | ---------------------------------------------------- |
+| POST   | `/order/createorder`      | Token  | Create an order for the signed-in user               |
+| GET    | `/order`                  | Token  | List the signed-in user's orders                     |
+| GET    | `/order/:orderId`         | Token  | Get one order with its tickets (own orders only)     |
+| PUT    | `/order/:orderId/cancel`  | Token  | Cancel an unpaid order and restock (own orders only) |
+| PUT    | `/order/:orderId/payment` | admin  | Update the payment status                            |
 
-#### `POST /createorder`
+**`POST /api/order/createorder`**
 
-Creates an order for a user and issues one ticket (`order_item`) per unit purchased. The whole operation runs in a single transaction, so if any zone is missing or short on stock, nothing is saved.
-
-**Request body**
-
-| Field           | Type   | Required | Description                                 |
-| --------------- | ------ | -------- | ------------------------------------------- |
-| `userId`        | string | yes      | UUID of the user placing the order          |
-| `paymentMethod` | string | yes      | e.g. `ABA Pay`, `KHQR`                      |
-| `cartItem`      | array  | yes      | List of `{ zone_Id, quantity }` objects     |
+| Field           | Type   | Required | Description                             |
+| --------------- | ------ | -------- | --------------------------------------- |
+| `paymentMethod` | string | yes      | e.g. `ABA Pay`, `KHQR`                  |
+| `cartItem`      | array  | yes      | List of `{ zone_Id, quantity }` objects |
 
 ```json
 {
-  "userId": "11111111-1111-4111-8111-111111111102",
   "paymentMethod": "KHQR",
   "cartItem": [
     { "zone_Id": "44444444-4444-4444-8444-444444444402", "quantity": 2 }
@@ -223,17 +269,7 @@ Creates an order for a user and issues one ticket (`order_item`) per unit purcha
 }
 ```
 
-**Response** `201 Created` returns the new order (with `payment_status: "pending"`, the computed `total_amount` and its `item` list). Missing fields return `400`.
-
-#### Order model functions
-
-| Function                                  | Description                                                          |
-| ----------------------------------------- | -------------------------------------------------------------------- |
-| `createOrder(payload, cartItem)`          | Locks zones, checks and decrements stock, creates order and tickets  |
-| `getOrderByUserId(userId)`                | Lists a user's orders                                                |
-| `getOrderDetail(orderId)`                 | Returns one order with its tickets                                   |
-| `updateOrderPayment(orderId, status)`     | Updates the payment status                                           |
-| `cancelOrder(orderId)`                    | Cancels an unpaid order and restores the stock                       |
+The whole operation runs in a single transaction: zone rows are locked, stock is checked and decremented, and the order and one ticket (`order_item`) per unit are inserted. If any zone is missing or short on stock, nothing is saved. A successful call returns `201` with `payment_status: "pending"`, the computed `total_amount` and the ticket list.
 
 ### Trying it out
 
@@ -243,12 +279,16 @@ The repo includes a [`.http`](.http) file with ready-made requests. Open it in V
 # 1. Request an OTP (then read the code from the server console)
 curl -X POST http://localhost:3000/api/auth/otp/send \
   -H "Content-Type: application/json" \
-  -d '{"phoneNumber":"098765432"}'
+  -d '{"phoneNumber":"010203041"}'
 
-# 2. Verify it
+# 2. Verify it and copy the token from the response
 curl -X POST http://localhost:3000/api/auth/otp/verify \
   -H "Content-Type: application/json" \
-  -d '{"phoneNumber":"098765432","otp":"<code from console>"}'
+  -d '{"phoneNumber":"010203041","otp":"<code from console>"}'
+
+# 3. Call a protected endpoint
+curl http://localhost:3000/api/order \
+  -H "Authorization: Bearer <token>"
 ```
 
 ## Database Schema
@@ -265,6 +305,7 @@ erDiagram
         uuid id PK
         string name
         string phone_number UK
+        string role "customer, crew or admin"
     }
     venue {
         uuid id PK
@@ -315,24 +356,30 @@ npx knex migrate:make <name> # create a new migration
 npx knex seed:run            # load sample data (wipes existing rows)
 ```
 
+Add a new migration for every schema change instead of editing one that has already been applied.
+
 ## Scripts
 
-| Command                   | Description                                   |
-| ------------------------- | --------------------------------------------- |
-| `npm run dev`             | Start the server with auto-reload (`nodemon`) |
-| `npm run update-database` | Run all pending Knex migrations               |
+| Command                   | Description                                    |
+| ------------------------- | ---------------------------------------------- |
+| `npm run dev`             | Start the server with auto-reload (`nodemon`)  |
+| `npm run update-database` | Run all pending Knex migrations                |
+| `npm run seed`            | Load sample data (wipes existing rows)         |
+| `npm run reset-db`        | Roll back everything, migrate again and seed   |
 
 ## Roadmap
 
 - [x] Phone OTP authentication (mock SMS)
+- [x] JWT issuing, auth middleware and role-based access
 - [x] Order creation with transactional stock control
-- [x] Order cancellation with restock
+- [x] Order lookup, cancellation with restock, and admin payment update
+- [x] REST routes for venues, events and ticket zones
 - [x] Seed data for local development
-- [ ] Mount the order routes and add order lookup / cancel / payment endpoints
-- [ ] REST routes for venues, events and ticket zones (models are already in place)
-- [ ] Issue and verify JWTs after OTP verification, plus auth middleware and role-based access
-- [ ] Payment integration and QR-code ticket generation
-- [ ] Ticket check-in (`is_used`) endpoint
+- [x] Restrict ticket zone write routes to admins and crew
+- [x] Admin endpoint to promote users to `crew` or `admin`
+- [ ] Ticket check-in for crew (using the `is_used` flag)
+- [ ] QR-code ticket generation
+- [ ] Payment integration
 - [ ] Automated tests
 - [ ] Replace the mock SMS agent with a real SMS provider for production
 
@@ -346,7 +393,7 @@ Contributions are welcome!
 4. Push the branch: `git push origin feature/my-feature`
 5. Open a pull request
 
-Found a bug or have an idea? [Open an issue](https://github.com/lkvin/eventbooking/issues).
+Please keep each pull request focused on one feature and avoid editing files outside your assigned area. Found a bug or have an idea? [Open an issue](https://github.com/lkvin/eventbooking/issues).
 
 ## License
 
