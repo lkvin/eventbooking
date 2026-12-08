@@ -31,7 +31,7 @@ export const reqOTP = async (req, res) => {
 
 // VERIFY OTP
 export const verifyOTP = async (req,res) =>{
-    const {phoneNumber,otp,name,role} = req.body;
+    const {phoneNumber,otp,name} = req.body;
     try {
         const verify = serviceSMS.verify(phoneNumber, otp);
 
@@ -47,7 +47,7 @@ export const verifyOTP = async (req,res) =>{
             const userPayload = {
                 name : name||`User_${randomNumber}`,
                 phoneNumber : phoneNumber,
-                role: role || "customer"
+                role: "customer"
                 };
             currentUser = await createUser(userPayload);
             isNewUser = true;

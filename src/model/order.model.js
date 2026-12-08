@@ -154,3 +154,35 @@ export const getOrderById = async (orderId) =>{
         throw new Error(error.message);
     }
 }
+
+
+export const changeOrderItemStatus = async (orderItemId, eventId) => {
+  const affectedRows = await db("order_item")
+    .where({
+      id: orderItemId,
+      event_id: eventId,
+      is_used: false,
+    })
+    .update({
+      is_used: true,
+      used_at: db.fn.now(), // Optional: remove if your table has no used_at column
+    });
+
+  if (affectedRows === 0) {
+    const existing = await db("order_item").where({ id: orderItemId }).first();
+
+    if (!existing) {
+      throw new Error("Ticket not found");
+    }
+    if (existing.event_id !== eventId) {
+      throw new Error("Ticket does not belong to this event");
+    }
+    if (existing.is_used) {
+      throw new Error("Ticket has already been used");
+    }
+
+    throw new Error("Unable to check in ticket");
+  }
+
+  return db("order_item").where({ id: orderItemId }).first();
+};
