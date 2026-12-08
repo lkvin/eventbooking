@@ -21,7 +21,7 @@ export const serviceSMS = {
     verify: (phoneNumber, otp) => {
         const record = storeOTP[phoneNumber];
 
-        if (!record || Date.now() > record.expiresAt || record.otp !== otp) {
+        if (!record || Date.now() > record.expireAt || record.otp !== otp) {
             return { valid: false, error: "Invalid or expired OTP" };
         }
 

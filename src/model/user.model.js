@@ -76,7 +76,7 @@ export const changeUserPhoneNumber = async (changePhonePayload) => {
 
 export const changeUserRole = async (changeRolePayload) => {
     const { userId, role } = changeRolePayload;
-    const allowedRoles = ["customer", "admin", "staff"];
+    const allowedRoles = ["customer", "admin", "crew"];
 
     if (!userId || !role) {
         const err = new Error("userId and role are required");

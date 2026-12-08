@@ -9,7 +9,8 @@ export const addEventZone = async (zonePayload) => {
         event_id: eventID,
         zone: zone,
         price: price,
-        total_quan: totalQuan
+        total_quan: totalQuan,
+        remaining : totalQuan
     };
 
     try {
