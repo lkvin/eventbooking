@@ -1,4 +1,4 @@
-import { cancelOrder, createOrder, getOrderById, getOrderByUserId, getOrderDetail, updateOrderPayment } from "../model/order.model.js";
+import { cancelOrder, changeOrderItemStatus, createOrder, getOrderById, getOrderByUserId, getOrderDetail, updateOrderPayment } from "../model/order.model.js";
 import { errorResponse, successResponse, unauthorizeRespond } from "../utils/response.js"
 
 
@@ -110,3 +110,20 @@ export const cancelOrders = async(req,res) =>{
     }
 
 }
+export const checkInTicket = async (req, res) => {
+  const { ticketId, eventId } = req.body ?? {};
+
+  if (!ticketId || !eventId) {
+    return errorResponse(res, 400, "ticketId and eventId are required");
+  }
+
+  try {
+    const updatedItem = await changeOrderItemStatus(ticketId, eventId);
+
+    return successResponse(res, 200, "Ticket checked in successfully", {
+      ticket: updatedItem,
+    });
+  } catch (error) {
+    return errorResponse(res, 400, error.message || "Failed to check in ticket");
+  }
+};
